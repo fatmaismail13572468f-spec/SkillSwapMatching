@@ -1,0 +1,223 @@
+@{
+    ViewData["Title"] = "My Skills";
+    var currentUser = ViewBag.CurrentUser as ApplicationUser;
+    var allSkills = ViewBag.AllSkills as List<Skill> ?? new List<Skill>();
+    var offerSkills = ViewBag.OfferSkills as List<UserSkill> ?? new List<UserSkill>();
+    var needSkills = ViewBag.NeedSkills as List<UserSkill> ?? new List<UserSkill>();
+    var grouped = allSkills.GroupBy(s => s.Category).OrderBy(g => g.Key).ToList();
+}
+
+<div class="page-container">
+    <div class="container">
+        <!-- Page Header -->
+        <div class="page-header animate-in">
+            <h1 class="page-title">🧩 My Skills</h1>
+            @if (currentUser != null)
+            {
+                <p class="page-subtitle">
+                    Managing skills for <strong style="color:var(--mint)">@currentUser.FullName</strong>
+                    @if (!string.IsNullOrWhiteSpace(currentUser.Specialty))
+                    {
+                        <span style="color:var(--text-muted)"> · @currentUser.Specialty</span>
+                    }
+                </p>
+            }
+        </div>
+
+        <div class="row g-4">
+            <!-- ── LEFT: Skills I Offer ──────────────────────────────────── -->
+            <div class="col-12 col-lg-6 animate-in animate-delay-1">
+                <div class="ss-card h-100">
+                    <div class="section-header">
+                        <div class="section-icon offer">✅</div>
+                        <div>
+                            <h2 class="section-title" style="color:var(--mint)">Skills I Offer</h2>
+                            <div style="font-size:0.8rem;color:var(--text-muted)">What you can teach or mentor</div>
+                        </div>
+                        <span class="stat-pill ms-auto">@offerSkills.Count skills</span>
+                    </div>
+
+                    @if (!offerSkills.Any())
+                    {
+                        <div class="empty-state py-4">
+                            <div class="empty-state-icon">✨</div>
+                            <p>Add your first skill below to start matching!</p>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="mb-3">
+                            @foreach (var us in offerSkills)
+                            {
+                                <div class="skill-item">
+                                    <div class="skill-item-info">
+                                        <p class="skill-item-name">@us.Skill.Name</p>
+                                        <div class="skill-item-meta">
+                                            <span class="badge-skill offer" style="margin:0">@us.Skill.Category</span>
+                                            <span class="badge-level">@us.Level</span>
+                                            @if (us.IsVerified)
+                                            {
+                                                <span style="font-size:0.7rem;color:var(--mint)">✓ Verified</span>
+                                            }
+                                        </div>
+                                    </div>
+                                    <form method="post" action="/Skills/RemoveSkill">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="skillId" value="@us.SkillId" />
+                                        <input type="hidden" name="direction" value="Offer" />
+                                        <button type="submit" class="btn-danger-custom" title="Remove">✕</button>
+                                    </form>
+                                </div>
+                            }
+                        </div>
+                    }
+
+                    <hr class="ss-divider" />
+
+                    <!-- Add Offer Skill Form -->
+                    <form method="post" action="/Skills/AddSkill" class="ss-form-card">
+                        <div style="font-size:0.8rem;color:var(--text-muted);font-weight:600;margin-bottom:0.75rem">➕ Add a Skill I Offer</div>
+                        <input type="hidden" name="direction" value="Offer" />
+
+                        <div class="mb-2">
+                            <select name="skillId" class="form-select ss-select" required id="offerSkillSelect">
+                                <option value="">Select a skill…</option>
+                                @foreach (var grp in grouped)
+                                {
+                                    <optgroup label="@grp.Key">
+                                        @foreach (var sk in grp)
+                                        {
+                                            bool offerAdded = offerSkills.Any(us => us.SkillId == sk.SkillId);
+                                            if (offerAdded)
+                                            {
+                                                <option value="@sk.SkillId" disabled>@sk.Name (added)</option>
+                                            }
+                                            else
+                                            {
+                                                <option value="@sk.SkillId">@sk.Name</option>
+                                            }
+                                        }
+                                    </optgroup>
+                                }
+                            </select>
+                        </div>
+
+                        <div class="mb-2">
+                            <select name="level" class="form-select ss-select" required id="offerLevelSelect">
+                                <option value="">Your level…</option>
+                                <option value="Beginner">🌱 Beginner</option>
+                                <option value="Intermediate">🔥 Intermediate</option>
+                                <option value="Advanced">⚡ Advanced</option>
+                            </select>
+                        </div>
+
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="btn-action w-100 mt-1" id="addOfferBtn">➕ Add Offer Skill</button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- ── RIGHT: Skills I Want to Learn ───────────────────────── -->
+            <div class="col-12 col-lg-6 animate-in animate-delay-2">
+                <div class="ss-card h-100">
+                    <div class="section-header">
+                        <div class="section-icon need">📚</div>
+                        <div>
+                            <h2 class="section-title" style="color:var(--gold)">Skills I Want to Learn</h2>
+                            <div style="font-size:0.8rem;color:var(--text-muted)">What you're looking to learn from mentors</div>
+                        </div>
+                        <span class="stat-pill ms-auto">@needSkills.Count skills</span>
+                    </div>
+
+                    @if (!needSkills.Any())
+                    {
+                        <div class="empty-state py-4">
+                            <div class="empty-state-icon">🎯</div>
+                            <p>Add skills you want to learn to get matched!</p>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="mb-3">
+                            @foreach (var us in needSkills)
+                            {
+                                <div class="skill-item">
+                                    <div class="skill-item-info">
+                                        <p class="skill-item-name">@us.Skill.Name</p>
+                                        <div class="skill-item-meta">
+                                            <span class="badge-skill need" style="margin:0">@us.Skill.Category</span>
+                                            <span class="badge-level">Desired: @us.Level</span>
+                                        </div>
+                                    </div>
+                                    <form method="post" action="/Skills/RemoveSkill">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="skillId" value="@us.SkillId" />
+                                        <input type="hidden" name="direction" value="Need" />
+                                        <button type="submit" class="btn-danger-custom" title="Remove">✕</button>
+                                    </form>
+                                </div>
+                            }
+                        </div>
+                    }
+
+                    <hr class="ss-divider" />
+
+                    <!-- Add Need Skill Form -->
+                    <form method="post" action="/Skills/AddSkill" class="ss-form-card">
+                        <div style="font-size:0.8rem;color:var(--text-muted);font-weight:600;margin-bottom:0.75rem">➕ Add a Skill I Want to Learn</div>
+                        <input type="hidden" name="direction" value="Need" />
+
+                        <div class="mb-2">
+                            <select name="skillId" class="form-select ss-select" required id="needSkillSelect">
+                                <option value="">Select a skill…</option>
+                                @foreach (var grp in grouped)
+                                {
+                                    <optgroup label="@grp.Key">
+                                        @foreach (var sk in grp)
+                                        {
+                                            bool needAdded = needSkills.Any(us => us.SkillId == sk.SkillId);
+                                            if (needAdded)
+                                            {
+                                                <option value="@sk.SkillId" disabled>@sk.Name (added)</option>
+                                            }
+                                            else
+                                            {
+                                                <option value="@sk.SkillId">@sk.Name</option>
+                                            }
+                                        }
+                                    </optgroup>
+                                }
+                            </select>
+                        </div>
+
+                        <div class="mb-2">
+                            <select name="level" class="form-select ss-select" required id="needLevelSelect">
+                                <option value="">Desired level…</option>
+                                <option value="Beginner">🌱 Beginner</option>
+                                <option value="Intermediate">🔥 Intermediate</option>
+                                <option value="Advanced">⚡ Advanced</option>
+                            </select>
+                        </div>
+
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="btn-action w-100 mt-1" id="addNeedBtn">➕ Add Learn Skill</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- ── Match Prompt Banner ──────────────────────────────────────── -->
+        @if (offerSkills.Any() || needSkills.Any())
+        {
+            <div class="animate-in mt-4" style="text-align:center;padding:1.5rem;background:linear-gradient(135deg,rgba(55,48,163,0.2),rgba(20,184,138,0.1));border:1px solid rgba(55,48,163,0.3);border-radius:var(--radius-lg)">
+                <div style="font-size:1rem;font-weight:600;margin-bottom:0.5rem">
+                    🎯 Ready to find your matches?
+                </div>
+                <p style="color:var(--text-secondary);font-size:0.9rem;margin-bottom:1rem">
+                    You have @offerSkills.Count offer skill@(offerSkills.Count != 1 ? "s" : "") and @needSkills.Count learning goal@(needSkills.Count != 1 ? "s" : "") set up.
+                </p>
+                <a href="/Matching/Recommendations" class="btn-action mint">🎯 See My Matches</a>
+            </div>
+        }
+    </div>
+</div>
