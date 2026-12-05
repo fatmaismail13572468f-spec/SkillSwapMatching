@@ -1,0 +1,192 @@
+@model List<MatchDto>
+@{
+    ViewData["Title"] = "Browse Mentors";
+    var categories = ViewBag.Categories as List<string> ?? new List<string>();
+    string? keyword = ViewBag.Keyword;
+    string? selCat = ViewBag.SelectedCategory;
+    string? selLevel = ViewBag.SelectedLevel;
+    string? selAvail = ViewBag.SelectedAvailability;
+}
+
+<div class="page-container">
+    <div class="container">
+        <!-- Page Header -->
+        <div class="page-header animate-in">
+            <h1 class="page-title">🔍 Browse Mentors</h1>
+            <p class="page-subtitle">Filter and discover members who match your goals</p>
+        </div>
+
+        <!-- Filter Bar -->
+        <div class="filter-bar animate-in animate-delay-1">
+            <form method="get" action="/Matching/Browse" class="row g-2 align-items-end">
+                <!-- Keyword -->
+                <div class="col-12 col-md-4">
+                    <label style="font-size:0.75rem;color:var(--text-muted);font-weight:600;margin-bottom:0.3rem;display:block">🔍 Search</label>
+                    <input type="text" name="keyword" value="@keyword" class="form-control ss-input"
+                           placeholder="Name, skill, specialty…" id="browseKeyword" />
+                </div>
+                <!-- Category -->
+                <div class="col-6 col-md-2">
+                    <label style="font-size:0.75rem;color:var(--text-muted);font-weight:600;margin-bottom:0.3rem;display:block">📂 Category</label>
+                    <select name="category" class="form-select ss-select" id="browseCategory">
+                        <option value="">All</option>
+                        @foreach (var cat in categories)
+                        {
+                            <option value="@cat" selected="@(selCat == cat ? "selected" : null)">@cat</option>
+                        }
+                    </select>
+                </div>
+                <!-- Level -->
+                <div class="col-6 col-md-2">
+                    <label style="font-size:0.75rem;color:var(--text-muted);font-weight:600;margin-bottom:0.3rem;display:block">📊 Level</label>
+                    <select name="level" class="form-select ss-select" id="browseLevel">
+                        <option value="">Any</option>
+                        <option value="Beginner"     selected="@(selLevel == "Beginner"     ? "selected" : null)">Beginner</option>
+                        <option value="Intermediate" selected="@(selLevel == "Intermediate" ? "selected" : null)">Intermediate</option>
+                        <option value="Advanced"     selected="@(selLevel == "Advanced"     ? "selected" : null)">Advanced</option>
+                    </select>
+                </div>
+                <!-- Availability -->
+                <div class="col-6 col-md-2">
+                    <label style="font-size:0.75rem;color:var(--text-muted);font-weight:600;margin-bottom:0.3rem;display:block">🕐 Availability</label>
+                    <select name="availability" class="form-select ss-select" id="browseAvailability">
+                        <option value="">Any</option>
+                        <option value="Weekends"  selected="@(selAvail == "Weekends"  ? "selected" : null)">Weekends</option>
+                        <option value="Evenings"  selected="@(selAvail == "Evenings"  ? "selected" : null)">Evenings</option>
+                        <option value="Mornings"  selected="@(selAvail == "Mornings"  ? "selected" : null)">Mornings</option>
+                    </select>
+                </div>
+                <!-- Buttons -->
+                <div class="col-6 col-md-2 d-flex gap-2">
+                    <button type="submit" class="btn-action w-100" id="browseSearch">🔍 Search</button>
+                    @if (!string.IsNullOrWhiteSpace(keyword) || !string.IsNullOrWhiteSpace(selCat) || !string.IsNullOrWhiteSpace(selLevel) || !string.IsNullOrWhiteSpace(selAvail))
+                    {
+                        <a href="/Matching/Browse" class="btn-danger-custom d-flex align-items-center px-3">✕</a>
+                    }
+                </div>
+            </form>
+        </div>
+
+        <!-- Results Count -->
+        <div class="d-flex align-items-center justify-content-between mb-3 animate-in animate-delay-2">
+            <span class="stat-pill">👥 @Model.Count result@(Model.Count != 1 ? "s" : "")</span>
+        </div>
+
+        <!-- Results Grid -->
+        @if (!Model.Any())
+        {
+            <div class="ss-card animate-in">
+                <div class="empty-state">
+                    <div class="empty-state-icon">🔍</div>
+                    <h4 style="color:var(--text-secondary)">No results found</h4>
+                    <p>Try different keywords or remove some filters.</p>
+                    <a href="/Matching/Browse" class="btn-action mt-2">Clear Filters</a>
+                </div>
+            </div>
+        }
+        else
+        {
+            <div class="row g-3">
+                @for (int i = 0; i < Model.Count; i++)
+                {
+                    var m = Model[i];
+                    var initials = string.Join("", m.MentorName.Split(' ').Take(2).Select(w => w[0]));
+                    <div class="col-12 col-md-6 col-xl-4 animate-in">
+                        <div class="ss-card h-100 @(m.IsMutualMatch ? "mutual-glow" : "")">
+                            <div class="match-card-header">
+                                <div class="mentor-avatar">@initials</div>
+                                <div class="mentor-info">
+                                    <p class="mentor-name">@m.MentorName</p>
+                                    <p class="mentor-specialty">@(m.Specialty ?? "SkillSwap Member")</p>
+                                    @if (m.IsMutualMatch)
+                                    {
+                                        <span class="badge-mutual mt-1">🔄 Mutual Match</span>
+                                    }
+                                </div>
+                                <div class="score-circle" style="--score:@m.MatchScore">
+                                    <span class="score-value">@m.MatchScore</span>
+                                </div>
+                            </div>
+
+                            <div class="trust-row">
+                                @{
+                                    int stars = (int)Math.Round((double)m.TrustScore);
+                                }
+                                <div class="trust-stars">
+                                    @for (int s = 0; s < 5; s++)
+                                    {
+                                        <div class="trust-star @(s < stars ? "filled" : "")"></div>
+                                    }
+                                </div>
+                                <span class="trust-label">@m.TrustScore.ToString("0.0") · @m.CompletedSessionsCount sessions</span>
+                                @if (!string.IsNullOrWhiteSpace(m.Availability))
+                                {
+                                    <span class="avail-tag ms-auto">🕐 @m.Availability</span>
+                                }
+                            </div>
+
+                            <hr class="ss-divider" />
+
+                            @if (m.OfferedSkills.Any())
+                            {
+                                <div class="mb-2">
+                                    <div style="font-size:0.72rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.8px;margin-bottom:0.4rem;font-weight:600">✅ Offers</div>
+                                    <div class="d-flex flex-wrap">
+                                        @foreach (var sk in m.OfferedSkills.Take(4))
+                                        {
+                                            <span class="badge-skill offer">@sk.Name <span class="badge-level">@sk.Level</span></span>
+                                        }
+                                        @if (m.OfferedSkills.Count > 4)
+                                        {
+                                            <span class="badge-skill" style="opacity:0.6">+@(m.OfferedSkills.Count - 4)</span>
+                                        }
+                                    </div>
+                                </div>
+                            }
+
+                            @if (m.WantedSkills.Any())
+                            {
+                                <div class="mb-3">
+                                    <div style="font-size:0.72rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.8px;margin-bottom:0.4rem;font-weight:600">📚 Wants to Learn</div>
+                                    <div class="d-flex flex-wrap">
+                                        @foreach (var sk in m.WantedSkills.Take(3))
+                                        {
+                                            <span class="badge-skill need">@sk.Name</span>
+                                        }
+                                        @if (m.WantedSkills.Count > 3)
+                                        {
+                                            <span class="badge-skill" style="opacity:0.6">+@(m.WantedSkills.Count - 3)</span>
+                                        }
+                                    </div>
+                                </div>
+                            }
+
+                            <div class="d-flex align-items-center gap-2 mt-auto pt-2">
+                                @if (!string.IsNullOrWhiteSpace(m.GitHubUrl))
+                                {
+                                    <a href="@m.GitHubUrl" target="_blank"
+                                       style="font-size:0.75rem;color:var(--text-muted);text-decoration:none;padding:0.25rem 0.5rem;border-radius:6px;border:1px solid var(--dark-border);">
+                                        ⌨️ GitHub
+                                    </a>
+                                }
+                                @if (!string.IsNullOrWhiteSpace(m.PortfolioUrl))
+                                {
+                                    <a href="@m.PortfolioUrl" target="_blank"
+                                       style="font-size:0.75rem;color:var(--text-muted);text-decoration:none;padding:0.25rem 0.5rem;border-radius:6px;border:1px solid var(--dark-border);">
+                                        🎨 Portfolio
+                                    </a>
+                                }
+                                <a asp-controller="Sessions"
+   asp-action="Create"
+   asp-route-mentorId="@m.MentorId"
+   class="btn-action mint ms-auto text-decoration-none">
+    ⚡ Request Session
+</a>
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+    </div>
+</div>

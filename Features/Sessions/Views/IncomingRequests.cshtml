@@ -1,0 +1,123 @@
+@model List<SkillSwap.Features.Sessions.Models.SkillSession>
+
+@{
+    ViewData["Title"] = "Incoming Requests";
+}
+
+<div class="container mt-5">
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2>Incoming Requests</h2>
+            <p class="text-muted">Manage your received session requests.</p>
+        </div>
+
+        <a asp-controller="Sessions"
+           asp-action="MySessions"
+           class="btn btn-outline-primary">
+            My Sessions
+        </a>
+    </div>
+
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success">
+            @TempData["Success"]
+        </div>
+    }
+
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger">
+            @TempData["Error"]
+        </div>
+    }
+
+    @if (Model == null || !Model.Any())
+    {
+        <div class="alert alert-info text-center p-4">
+            <h5>No incoming requests yet!</h5>
+            <p class="mb-0">New session requests will appear here.</p>
+        </div>
+    }
+    else
+    {
+        <div class="row">
+            @foreach (var session in Model)
+            {
+                <div class="col-md-6 mb-4">
+                    <div class="card shadow-sm h-100">
+                        <div class="card-body">
+
+                            <h5 class="card-title">
+                                @session.SkillName
+                            </h5>
+
+                            <p>
+                                <strong>From:</strong>
+                                @(session.Learner?.FullName ?? "Unknown User")
+                            </p>
+
+                            <p>
+                                <strong>Learning Goal:</strong>
+                                @session.LearningGoal
+                            </p>
+
+                            <p>
+                                <strong>Requested:</strong>
+                                @session.CreatedAt.ToLocalTime().ToString("dd MMM yyyy")
+                            </p>
+
+                           @{
+    var statusClass = session.Status switch
+    {
+        SkillSwap.Features.Sessions.Models.SessionStatus.Pending => "bg-warning text-dark",
+        SkillSwap.Features.Sessions.Models.SessionStatus.Accepted => "bg-primary",
+        SkillSwap.Features.Sessions.Models.SessionStatus.Delivered => "bg-info text-dark",
+        SkillSwap.Features.Sessions.Models.SessionStatus.Completed => "bg-success",
+        SkillSwap.Features.Sessions.Models.SessionStatus.Rejected => "bg-danger",
+        SkillSwap.Features.Sessions.Models.SessionStatus.Cancelled => "bg-secondary",
+        SkillSwap.Features.Sessions.Models.SessionStatus.Expired => "bg-dark",
+        _ => "bg-secondary"
+    };
+}
+
+<span class="badge @statusClass mb-3">
+    @session.Status
+</span>
+
+                            @if (session.Status.ToString() == "Pending")
+                            {
+                                <div class="d-flex gap-2">
+
+                                    <form asp-action="Accept"
+                                          asp-controller="Sessions"
+                                          method="post">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="id" value="@session.Id" />
+                                        <button class="btn btn-success" type="submit">
+                                            Accept
+                                        </button>
+                                    </form>
+
+                                    <form asp-action="Reject"
+                                          asp-controller="Sessions"
+                                          method="post">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="id" value="@session.Id" />
+                                        <button class="btn btn-danger" type="submit">
+                                            Reject
+                                        </button>
+                                    </form>
+
+                                </div>
+                            }
+
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+
+</div>

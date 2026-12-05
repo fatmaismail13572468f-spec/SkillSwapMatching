@@ -1,0 +1,53 @@
+@{
+    ViewData["Title"] = "Request Session";
+}
+
+<div class="container mt-5">
+    <div class="card shadow p-4 mx-auto" style="max-width: 600px;">
+
+        <h2 class="mb-4 text-center">Request a Session</h2>
+
+        <form asp-controller="Sessions"
+              asp-action="Create"
+              method="post">
+
+            @Html.AntiForgeryToken()
+
+            <input type="hidden"
+                   name="mentorId"
+                   value="@ViewBag.MentorId" />
+
+            <div class="mb-3">
+                <label class="form-label">Skill Name</label>
+
+                <input type="text"
+                       name="skillName"
+                       class="form-control"
+                       placeholder="Enter the skill you want to learn"
+                       required />
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">Learning Goal</label>
+
+                <textarea name="learningGoal"
+                          class="form-control"
+                          rows="4"
+                          placeholder="What do you want to achieve?"
+                          required></textarea>
+            </div>
+
+            <button type="submit"
+                    class="btn btn-primary w-100">
+                Send Request
+            </button>
+
+            <a asp-controller="Matching"
+               asp-action="Browse"
+               class="btn btn-outline-secondary w-100 mt-2">
+                Cancel
+            </a>
+
+        </form>
+    </div>
+</div>
